@@ -307,3 +307,19 @@ YAML
 	[ "$status" -ne 0 ]
 	cmp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
 }
+
+@test "kc_write_merged fails and leaves a corrupt output byte-identical" {
+	write_merge_inventory
+	printf 'clusters: [unclosed\n  - : :\n' >"$KUBECONF_OUTPUT"
+	cp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/corrupt"
+	if kc_write_merged ukn1; then status=0; else status=$?; fi
+	[ "$status" -ne 0 ]
+	cmp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/corrupt"
+}
+
+@test "kc_write_merged treats an empty output file as absent" {
+	write_merge_inventory
+	: >"$KUBECONF_OUTPUT"
+	kc_write_merged ukn1
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 1 ]
+}
