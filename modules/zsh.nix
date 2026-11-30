@@ -4,6 +4,8 @@
   lib,
   dotfiles,
   ghostty,
+  username,
+  host,
   ...
 }:
 {
@@ -63,7 +65,7 @@
 
     # Shell aliases
     shellAliases = {
-      hms = "home-manager switch --impure --flake ${dotfiles}";
+      hms = "home-manager switch --flake ${dotfiles}#${username}@${host}";
 
       # File listing
       tree = "eza --icons=always --tree";
@@ -124,7 +126,7 @@
       source $DOTFILES/zshrc/functions.sh
       source $DOTFILES/zshrc/fzf.sh
       source $DOTFILES/.p10k.zsh
-      [[ -f ~/.secrets.zsh ]] && source ~/.secrets.zsh
+      for f in ~/.secrets.d/*.zsh(N); do source "$f"; done
     '';
   };
 }

@@ -2,12 +2,11 @@
   config,
   pkgs,
   lib,
-  dotfiles,
   homeDir,
   ...
 }:
 let
-  keys = import "${dotfiles}/keys.nix";
+  keys = import ../keys.nix;
 
   sopsAuthorizedKeys = builtins.filter (k: lib.hasPrefix "ssh-ed25519 " k) keys.encryptionKeys;
 

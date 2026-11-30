@@ -1,12 +1,11 @@
 {
   config,
   pkgs,
-  dotfiles,
   lib,
   ...
 }:
 let
-  keys = import "${dotfiles}/keys.nix";
+  keys = import ../keys.nix;
 
   git_user = config.programs.git.settings.user;
 in
@@ -165,4 +164,9 @@ in
     scope = "revisions"
     desc = "jump to earliest unresolved conflict"
   '';
+
+  home.file.".local/bin/jj-push" = {
+    source = ../scripts/jj-push;
+    executable = true;
+  };
 }

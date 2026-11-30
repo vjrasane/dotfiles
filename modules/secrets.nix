@@ -8,7 +8,7 @@
 
   age.secrets.shell-secrets = {
     file = "${dotfiles}/secrets/secrets.zsh.age";
-    path = "${homeDir}/.secrets.zsh";
+    path = "${homeDir}/.secrets.d/00-common.zsh";
   };
 
   age.secrets.restic-profiles = {

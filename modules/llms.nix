@@ -16,7 +16,7 @@ let
     stdenvNoCC
     ;
 
-  context = builtins.readFile "${dotfiles}/llms/claude/context.md" + config.corpus.agentPreamble;
+  context = builtins.readFile ../llms/claude/context.md + config.corpus.agentPreamble;
 
   kimiCode =
     let
@@ -115,6 +115,8 @@ let
   });
 in
 {
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "claude-code" ];
+
   home.packages = [ kimiCode ];
 
   home.file.".kimi-code/AGENTS.md".text = context;

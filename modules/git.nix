@@ -2,11 +2,10 @@
   config,
   pkgs,
   lib,
-  dotfiles,
   ...
 }:
 let
-  keys = import "${dotfiles}/keys.nix";
+  keys = import ../keys.nix;
 in
 {
   home.packages = with pkgs; [

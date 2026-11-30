@@ -5,18 +5,31 @@
   agenix-cli,
   dotfiles,
   homeDir,
+  username,
   ...
 }:
 let
-  # Auto-detect from environment (requires --impure flag)
-  username = builtins.getEnv "USER";
-
-  procVersion = builtins.readFile /proc/version;
-
-  keys = import "${dotfiles}/keys.nix";
+  keys = import ./keys.nix;
 in
 {
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "claude-code" ];
+  imports = [
+    ./modules/tmux.nix
+    ./modules/git.nix
+    ./modules/jj.nix
+    ./modules/zsh.nix
+    ./modules/i3.nix
+    ./modules/kubernetes.nix
+    ./modules/kubeconf.nix
+    ./modules/keyd.nix
+    ./modules/neovim.nix
+    ./modules/secrets.nix
+    ./modules/llms.nix
+    ./modules/ssh.nix
+    ./modules/sops.nix
+    ./modules/syncthing.nix
+    ./modules/corpus.nix
+    ./modules/work.nix
+  ];
 
   home.username = username;
   home.homeDirectory = homeDir;
@@ -185,18 +198,13 @@ in
     '';
   };
 
-  home.file.".local/bin/jj-push" = {
-    source = "${dotfiles}/scripts/jj-push";
-    executable = true;
-  };
-
   home.file.".local/bin/genpass" = {
-    source = "${dotfiles}/scripts/genpass";
+    source = ./scripts/genpass;
     executable = true;
   };
 
   home.file.".local/bin/genhex" = {
-    source = "${dotfiles}/scripts/genhex";
+    source = ./scripts/genhex;
     executable = true;
   };
 
@@ -209,11 +217,7 @@ in
     region=eu-frankfurt-1
   '';
 
-  home.file.".config/age/recipients".text =
-    let
-      keys = import "${dotfiles}/keys.nix";
-    in
-    lib.concatStringsSep "\n" keys.encryptionKeys + "\n";
+  home.file.".config/age/recipients".text = lib.concatStringsSep "\n" keys.encryptionKeys + "\n";
 
   # Nix is configured system-wide via ~/.config/nix/nix.conf
 }

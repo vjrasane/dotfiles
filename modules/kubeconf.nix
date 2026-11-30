@@ -7,7 +7,7 @@
   ];
 
   home.file.".local/bin/kubeconf" = {
-    source = "${dotfiles}/scripts/kubeconf";
+    source = ../scripts/kubeconf;
     executable = true;
   };
 

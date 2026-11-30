@@ -31,47 +31,40 @@
       ...
     }:
     let
-      system = builtins.currentSystem;
-      username = builtins.getEnv "USER";
-      pkgs = nixpkgs.legacyPackages.${system};
-      kubectl = krew2nix.packages.${system}.kubectl;
+      lib = nixpkgs.lib;
+      hostsDir = ./hosts;
+      hostNames = lib.attrNames (lib.filterAttrs (_: t: t == "directory") (builtins.readDir hostsDir));
+      mkHomeConfig =
+        host:
+        let
+          meta = import ("${hostsDir}/${host}/meta.nix");
+          inherit (meta) username system;
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          extraSpecialArgs = {
+            inherit username host ghostty;
+            agenix-cli = agenix.packages.${system}.default;
+            kubectl = krew2nix.packages.${system}.kubectl;
+            homeDir = "/home/${username}";
+            dotfiles = "/home/${username}/dotfiles";
+          };
+          modules = [
+            agenix.homeManagerModules.default
+            ./home.nix
+            (hostsDir + "/${host}/home.nix")
+          ];
+        };
     in
     {
-      homeConfigurations.${username} = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-        extraSpecialArgs = {
-          agenix-cli = agenix.packages.${system}.default;
-          dotfiles = "${builtins.getEnv "HOME"}/dotfiles";
-          homeDir = builtins.getEnv "HOME";
-          inherit kubectl;
-          inherit ghostty;
-        };
-        modules = [
-          agenix.homeManagerModules.default
-          ./home.nix
-          ./modules/tmux.nix
-          ./modules/git.nix
-          ./modules/jj.nix
-          ./modules/zsh.nix
-          ./modules/i3.nix
-          ./modules/kubernetes.nix
-          ./modules/kubeconf.nix
-          ./modules/keyd.nix
-          ./modules/neovim.nix
-          ./modules/secrets.nix
-          ./modules/llms.nix
-          ./modules/ssh.nix
-          ./modules/sops.nix
-          ./modules/syncthing.nix
-          ./modules/corpus.nix
-          ./modules/work.nix
-        ]
-        ++ (
-          let
-            localPath = "${builtins.getEnv "HOME"}/dotfiles/local.nix";
-          in
-          if builtins.pathExists localPath then [ (import localPath) ] else [ ]
-        );
-      };
+      homeConfigurations = lib.listToAttrs (
+        map (
+          host:
+          lib.nameValuePair "${(import (hostsDir + "/${host}/meta.nix")).username}@${host}" (
+            mkHomeConfig host
+          )
+        ) hostNames
+      );
     };
 }

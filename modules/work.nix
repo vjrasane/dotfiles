@@ -1,12 +1,12 @@
 {
   config,
   lib,
-  dotfiles,
   homeDir,
+  host,
   ...
 }:
 let
-  keys = import "${dotfiles}/keys.nix";
+  keys = import ../keys.nix;
 
   git_user = config.programs.git.settings.user;
 
@@ -39,7 +39,7 @@ in
         git_user.email
         work_user.email
       ];
-      signers = lib.flatten (map (email: map (key: "${email} ${key}") (keys.signingKeys homeDir)) emails);
+      signers = lib.flatten (map (email: map (key: "${email} ${key}") (keys.signingKeys host)) emails);
     in
     lib.concatStringsSep "\n" signers;
 }

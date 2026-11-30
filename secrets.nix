@@ -1,14 +1,24 @@
 let
   keys = import ./keys.nix;
 
-  secretsDir = builtins.readDir ./secrets;
-  secretFiles = builtins.filter (file: builtins.match ".*\\.age$" file != null) (
-    builtins.attrNames secretsDir
-  );
+  scope =
+    dir: publicKeys:
+    map (f: {
+      name = "${dir}/${f}";
+      value = { inherit publicKeys; };
+    });
 in
 builtins.listToAttrs (
-  map (file: {
-    name = "secrets/${file}";
-    value.publicKeys = keys.encryptionKeys;
-  }) secretFiles
+  scope "secrets" keys.encryptionKeys [
+    "secrets.zsh.age"
+    "restic-profiles.yaml.age"
+    "oci_api_key.pem.age"
+    "kimi-code-config.toml.age"
+  ]
+  ++ scope "roles/work/secrets" (keys.keysForRole "work") [
+    "shell.age"
+  ]
+  ++ scope "roles/home/secrets" (keys.keysForRole "home") [
+    "shell.age"
+  ]
 )

@@ -25,7 +25,7 @@
   ];
 
   home.file.".local/bin/k9s-debug" = {
-    source = "${dotfiles}/scripts/k9s-debug";
+    source = ../scripts/k9s-debug;
     executable = true;
   };
 

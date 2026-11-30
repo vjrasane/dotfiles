@@ -55,6 +55,7 @@
         "\\.p10k\\.zsh$"
         "\\.zsh_plugins\\.zsh$"
         "zshrc/.*\\.sh$"
+        "^scripts/tests/"
       ];
     };
     shfmt = {
