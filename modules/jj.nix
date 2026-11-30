@@ -21,7 +21,6 @@ in
       ui = {
         default-command = [
           "log"
-          "--reversed"
           "--no-pager"
           "--limit"
           "25"
@@ -80,18 +79,8 @@ in
           "--"
           "jjui"
         ];
-        bc = [
-          "bookmark"
-          "create"
-        ];
         bm = [
           "bookmark"
-          "move"
-        ];
-        bmm = [
-          "bookmark"
-          "move"
-          "main"
         ];
         d = [ "describe" ];
         c = [ "commit" ];
@@ -144,6 +133,16 @@ in
         ap = [ "append" ];
         pre = [ "prepend" ];
         sq = [ "squash" ];
+        conflicts = [
+          "log"
+          "-r"
+          "conflicts()"
+        ];
+        cn = [
+          "edit"
+          "-r"
+          "roots(conflicts() & mutable() & (::@ | @::))"
+        ];
       };
 
       revset-aliases = {
@@ -154,4 +153,16 @@ in
       };
     };
   };
+
+  xdg.configFile."jjui/config.toml".text = ''
+    [revisions]
+    revset = "trunk()::@ | @::"
+
+    [[actions]]
+    name = "conflict-next"
+    lua = 'local id = jj("log","--no-graph","--limit","1","-r","roots(conflicts() & mutable() & (::@ | @::))","-T","change_id.short()"); if id and id:match("%S") then revisions.navigate({to=id:match("(%S+)"), ensureView=true, allowStream=true}) end'
+    key = "X"
+    scope = "revisions"
+    desc = "jump to earliest unresolved conflict"
+  '';
 }

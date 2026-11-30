@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   dotfiles,
@@ -15,7 +16,7 @@ let
     stdenvNoCC
     ;
 
-  context = builtins.readFile "${dotfiles}/llms/claude/context.md";
+  context = builtins.readFile "${dotfiles}/llms/claude/context.md" + config.corpus.agentPreamble;
 
   kimiCode =
     let
@@ -178,6 +179,7 @@ in
       skills = {
         add-mcp = "${dotfiles}/llms/claude/skills/add-mcp";
         copilot = "${dotfiles}/llms/claude/skills/copilot";
+        corpus-memory = "${dotfiles}/llms/claude/skills/corpus-memory";
         linear-ticket = "${dotfiles}/llms/claude/skills/linear-ticket";
         planner = "${dotfiles}/llms/claude/skills/planner";
         repo-init = "${dotfiles}/llms/claude/skills/repo-init";
@@ -260,7 +262,12 @@ in
 
           "Read(~/.claude/skills/**)"
           "Read(~/dotfiles/llms/claude/skills/**)"
-        ];
+        ]
+        ++ lib.concatMap (dir: [
+          "Read(${dir}/**)"
+          "Write(${dir}/**)"
+          "Edit(${dir}/**)"
+        ]) config.corpus.activeDirs;
         hooks = {
           Notification = [
             {

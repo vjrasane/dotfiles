@@ -62,6 +62,7 @@
           ./modules/ssh.nix
           ./modules/sops.nix
           ./modules/syncthing.nix
+          ./modules/corpus.nix
           ./modules/work.nix
         ]
         ++ (
