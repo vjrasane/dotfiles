@@ -25,16 +25,72 @@ Usage: kubeconf [--status | --login <instance> | <instance-or-context> | -h | --
 USAGE
 }
 
+readonly KC_TTL_DAYS=90
+readonly KC_WARN_DAYS=7
+
+kc_secret_path() {
+	echo "$(kc_secret_dir)/$1.json"
+}
+
+kc_save_token() {
+	local instance=$1 token=$2 dir path
+	dir=$(kc_secret_dir)
+	path=$(kc_secret_path "$instance")
+	mkdir -p "$dir"
+	chmod 700 "$dir"
+	(
+		umask 077
+		jq -n --arg token "$token" --argjson created "$(date +%s)" --argjson ttl "$KC_TTL_DAYS" \
+			'{token: $token, created: $created, ttl_days: $ttl}' >"$path"
+	)
+	chmod 600 "$path"
+}
+
+kc_load_token() {
+	local path
+	path=$(kc_secret_path "$1")
+	[[ -f $path ]] || return 1
+	jq -r .token "$path"
+}
+
+kc_token_days_left() {
+	local path
+	path=$(kc_secret_path "$1")
+	[[ -f $path ]] || return 1
+	jq -r --argjson now "$(date +%s)" '((.created + .ttl_days * 86400 - $now) / 86400) | floor' "$path"
+}
+
+kc_token_expired() {
+	local days
+	days=$(kc_token_days_left "$1") || return 0
+	((days <= 0))
+}
+
+kc_status() {
+	local instance url clusters days state
+	while IFS=$'\t' read -r instance url clusters; do
+		if ! days=$(kc_token_days_left "$instance"); then
+			state=MISSING
+		elif ((days <= 0)); then
+			state=EXPIRED
+		elif ((days <= KC_WARN_DAYS)); then
+			state="${days}d ⚠"
+		else
+			state="${days}d"
+		fi
+		printf '%-12s %-40s %-10s clusters=%s\n' "$instance" "$url" "$state" "$clusters"
+	done < <(jq -r 'to_entries[] | [.key, .value.url, (.value.clusters | length)] | @tsv' "$(kc_instances_file)")
+}
+
 refresh_all() { :; }
 refresh_one() { :; }
-status_all() { :; }
 login_instance() { :; }
 
 main() {
 	case "${1:-}" in
 	"") refresh_all ;;
 	-h | --help) usage ;;
-	--status) status_all ;;
+	--status) kc_status ;;
 	--login)
 		if [[ $# -ne 2 ]]; then
 			usage >&2

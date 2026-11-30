@@ -23,3 +23,73 @@ setup() {
 	[ "$status" -eq 0 ]
 	[ "$output" = /tmp/x.json ]
 }
+
+write_secret() {
+	jq -n --arg t tok --argjson c "$(($(date +%s) - $2 * 86400))" \
+		'{token: $t, created: $c, ttl_days: 90}' >"$KUBECONF_SECRET_DIR/$1.json"
+}
+
+write_inventory() {
+	cat >"$KUBECONF_INSTANCES" <<'JSON'
+{
+  "alpha": {"url": "https://rancher.alpha.test", "clusters": {"a-one": "c-a-one", "a-two": "c-a-two"}},
+  "beta": {"url": "https://rancher.beta.test", "clusters": {"b-one": "c-b-one"}}
+}
+JSON
+}
+
+@test "kc_save_token round-trips with secure modes" {
+	rm -rf "$KUBECONF_SECRET_DIR"
+	kc_save_token foo tok
+	[ "$(kc_load_token foo)" = tok ]
+	[ "$(stat -c %a "$(kc_secret_path foo)")" = 600 ]
+	[ "$(stat -c %a "$KUBECONF_SECRET_DIR")" = 700 ]
+	[ "$(jq -r .ttl_days "$(kc_secret_path foo)")" = 90 ]
+}
+
+@test "kc_load_token exits 1 when secret absent" {
+	run kc_load_token nope
+	[ "$status" -eq 1 ]
+}
+
+@test "token older than ttl is expired" {
+	write_secret foo 100
+	run kc_token_expired foo
+	[ "$status" -eq 0 ]
+}
+
+@test "fresh token is not expired and has about 80 days left" {
+	write_secret foo 10
+	run kc_token_expired foo
+	[ "$status" -eq 1 ]
+	run kc_token_days_left foo
+	[ "$status" -eq 0 ]
+	[ "$output" -ge 79 ]
+	[ "$output" -le 80 ]
+}
+
+@test "absent token is expired and has no days-left" {
+	run kc_token_expired nope
+	[ "$status" -eq 0 ]
+	run kc_token_days_left nope
+	[ "$status" -eq 1 ]
+}
+
+@test "kc_status lists instances and marks the missing token" {
+	write_inventory
+	write_secret alpha 10
+	run "$KUBECONF_SCRIPT" --status
+	[ "$status" -eq 0 ]
+	[[ $output == *alpha*https://rancher.alpha.test*2* ]]
+	[[ $output == *beta*https://rancher.beta.test*MISSING* ]]
+	! grep -q "alpha.*MISSING" <<<"$output"
+}
+
+@test "kc_status flags expiring and expired tokens" {
+	write_inventory
+	write_secret alpha 85
+	write_secret beta 95
+	run kc_status
+	[[ $output == *alpha*⚠* ]]
+	[[ $output == *beta*EXPIRED* ]]
+}
