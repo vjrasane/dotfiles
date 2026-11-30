@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+kc_instances_file() {
+	echo "${KUBECONF_INSTANCES:-$HOME/.config/kubeconf/instances.json}"
+}
+
+kc_secret_dir() {
+	echo "${KUBECONF_SECRET_DIR:-$HOME/.local/rancher}"
+}
+
+kc_output() {
+	echo "${KUBECONF_OUTPUT:-$HOME/.kube/config}"
+}
+
+usage() {
+	cat <<'USAGE'
+Usage: kubeconf [--status | --login <instance> | <instance-or-context> | -h | --help]
+
+  (no args)           refresh all instances
+  <instance|context>  refresh a single instance or context
+  --status            show token status per instance
+  --login <instance>  store a new Rancher API token for an instance
+  -h, --help          show this help
+USAGE
+}
+
+refresh_all() { :; }
+refresh_one() { :; }
+status_all() { :; }
+login_instance() { :; }
+
+main() {
+	case "${1:-}" in
+	"") refresh_all ;;
+	-h | --help) usage ;;
+	--status) status_all ;;
+	--login)
+		if [[ $# -ne 2 ]]; then
+			usage >&2
+			exit 2
+		fi
+		login_instance "$2"
+		;;
+	-*)
+		usage >&2
+		exit 2
+		;;
+	*)
+		if [[ $# -ne 1 ]]; then
+			usage >&2
+			exit 2
+		fi
+		refresh_one "$1"
+		;;
+	esac
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+	main "$@"
+fi

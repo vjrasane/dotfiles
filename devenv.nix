@@ -4,7 +4,10 @@
   ...
 }:
 {
-  packages = with pkgs; [ just ];
+  packages = with pkgs; [
+    just
+    bats
+  ];
 
   scripts.age-encrypt.exec = ''
     if [ $# -ne 1 ]; then
