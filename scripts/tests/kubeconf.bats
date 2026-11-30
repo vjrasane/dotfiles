@@ -153,3 +153,37 @@ write_secret_with_days_left() {
 	[ "$status" -eq 1 ]
 	[ ! -e "$KUBECONF_SECRET_DIR/foo.json" ]
 }
+
+write_build_inventory() {
+	cat >"$KUBECONF_INSTANCES" <<'JSON'
+{
+  "ukn1": {"url": "https://rancher.ukn1.test", "clusters": {"provisioning-prod-ukn1": "c-provisioning-prod-ukn1"}},
+  "verdaedge": {"url": "https://rancher.edge.test", "clusters": {"edge-a": "c-edge-a", "edge-b": "c-edge-b"}}
+}
+JSON
+}
+
+@test "kc_build_entries emits one cluster, user and context for a single-cluster instance" {
+	write_build_inventory
+	run kc_build_entries ukn1 TOK
+	[ "$status" -eq 0 ]
+	[ "$(yq '.clusters | length' <<<"$output")" -eq 1 ]
+	[ "$(yq '.clusters[0].name' <<<"$output")" = provisioning-prod-ukn1 ]
+	[ "$(yq '.clusters[0].cluster.server' <<<"$output")" = https://rancher.ukn1.test/k8s/clusters/c-provisioning-prod-ukn1 ]
+	[ "$(yq '.users | length' <<<"$output")" -eq 1 ]
+	[ "$(yq '.users[0].name' <<<"$output")" = provisioning-prod-ukn1 ]
+	[ "$(yq '.users[0].user.token' <<<"$output")" = TOK ]
+	[ "$(yq '.contexts | length' <<<"$output")" -eq 1 ]
+	[ "$(yq '.contexts[0].name' <<<"$output")" = provisioning-prod-ukn1 ]
+	[ "$(yq '.contexts[0].context.cluster' <<<"$output")" = provisioning-prod-ukn1 ]
+	[ "$(yq '.contexts[0].context.user' <<<"$output")" = provisioning-prod-ukn1 ]
+}
+
+@test "kc_build_entries emits two of each for a two-cluster instance" {
+	write_build_inventory
+	run kc_build_entries verdaedge TOK
+	[ "$status" -eq 0 ]
+	[ "$(yq '.clusters | length' <<<"$output")" -eq 2 ]
+	[ "$(yq '.users | length' <<<"$output")" -eq 2 ]
+	[ "$(yq '.contexts | length' <<<"$output")" -eq 2 ]
+}

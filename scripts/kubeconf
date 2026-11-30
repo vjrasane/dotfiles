@@ -102,6 +102,18 @@ kc_status() {
 	done < <(jq -r 'to_entries[] | [.key, .value.url, (.value.clusters | length)] | @tsv' "$(kc_instances_file)")
 }
 
+kc_build_entries() {
+	local instance=$1 token=$2
+	TOKEN=$token jq --arg instance "$instance" '
+		.[$instance] as $i
+		| ($i.clusters | to_entries) as $c
+		| {
+			clusters: [$c[] | {name: .key, cluster: {server: "\($i.url)/k8s/clusters/\(.value)"}}],
+			users: [$c[] | {name: .key, user: {token: env.TOKEN}}],
+			contexts: [$c[] | {name: .key, context: {cluster: .key, user: .key}}]
+		}' "$(kc_instances_file)" | yq -P
+}
+
 refresh_all() { :; }
 refresh_one() { :; }
 login_instance() { :; }
