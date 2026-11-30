@@ -409,7 +409,7 @@ SH
 	mkdir -p "$BATS_TEST_TMPDIR/bin"
 	cat >"$BATS_TEST_TMPDIR/bin/curl" <<'SH'
 #!/usr/bin/env bash
-case "$*" in
+case "$*$(cat)" in
 *NEWTOK*) printf 200 ;;
 *) printf 401 ;;
 esac

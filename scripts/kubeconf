@@ -55,7 +55,7 @@ kc_load_token() {
 
 kc_validate_token() {
 	local code
-	code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $2" "$1/v3")
+	code=$(curl -sS -o /dev/null -w '%{http_code}' -K - "$1/v3" <<<"header = \"Authorization: Bearer $2\"")
 	echo "$code"
 	[[ $code == 2* ]]
 }
