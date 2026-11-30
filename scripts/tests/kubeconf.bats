@@ -193,3 +193,117 @@ JSON
 	[ "$(yq '.contexts[] | select(.name == "edge-b") | .context.user' <<<"$output")" = edge-b ]
 	[ "$(yq '.clusters[0].name != .clusters[1].name' <<<"$output")" = true ]
 }
+
+write_merge_inventory() {
+	cat >"$KUBECONF_INSTANCES" <<'JSON'
+{
+  "ukn1": {"url": "https://rancher.ukn1.test", "clusters": {"provisioning-prod-ukn1": "c-provisioning-prod-ukn1"}},
+  "verdaedge": {"url": "https://rancher.edge.test", "clusters": {"edge-a": "c-edge-a", "edge-b": "c-edge-b"}}
+}
+JSON
+	kc_save_token ukn1 FRESH
+	kc_save_token verdaedge EDGETOK
+}
+
+seed_output() {
+	cat >"$KUBECONF_OUTPUT" <<YAML
+apiVersion: v1
+kind: Config
+current-context: ${1:-docker003-f3}
+clusters:
+  - name: docker003-f3
+    cluster:
+      server: https://docker003.test:6443
+      certificate-authority-data: Q0EtRE9DS0VS
+  - name: provision-f
+    cluster:
+      server: https://provision.test:6443
+      certificate-authority-data: Q0EtUFJPVg==
+  - name: provisioning-prod-ukn1
+    cluster:
+      server: https://stale.test/k8s/clusters/c-old
+users:
+  - name: docker003-f3
+    user:
+      client-certificate-data: Q0VSVC1ET0NLRVI=
+      client-key-data: S0VZLURPQ0tFUg==
+  - name: provision-f
+    user:
+      client-certificate-data: Q0VSVC1QUk9W
+      client-key-data: S0VZLVBST1Y=
+  - name: provisioning-prod-ukn1
+    user:
+      token: STALE
+contexts:
+  - name: docker003-f3
+    context: {cluster: docker003-f3, user: docker003-f3}
+  - name: provision-f
+    context: {cluster: provision-f, user: provision-f}
+  - name: provisioning-prod-ukn1
+    context: {cluster: provisioning-prod-ukn1, user: provisioning-prod-ukn1}
+YAML
+}
+
+@test "kc_managed_names echoes inventory cluster keys for the given instances" {
+	write_merge_inventory
+	run kc_managed_names ukn1 verdaedge
+	[ "$status" -eq 0 ]
+	[ "$output" = $'provisioning-prod-ukn1\nedge-a\nedge-b' ]
+}
+
+@test "kc_write_merged preserves unmanaged cert contexts byte-for-byte and refreshes the managed one" {
+	write_merge_inventory
+	seed_output
+	before=$(yq -o=json -I=0 '[(.clusters[], .users[], .contexts[]) | select(.name == "docker003-f3" or .name == "provision-f")]' "$KUBECONF_OUTPUT")
+	kc_write_merged ukn1
+	after=$(yq -o=json -I=0 '[(.clusters[], .users[], .contexts[]) | select(.name == "docker003-f3" or .name == "provision-f")]' "$KUBECONF_OUTPUT")
+	[ "$before" = "$after" ]
+	[ "$(yq '.clusters[] | select(.name == "provisioning-prod-ukn1") | .cluster.server' "$KUBECONF_OUTPUT")" = https://rancher.ukn1.test/k8s/clusters/c-provisioning-prod-ukn1 ]
+	[ "$(yq '.users[] | select(.name == "provisioning-prod-ukn1") | .user.token' "$KUBECONF_OUTPUT")" = FRESH ]
+	[ "$(yq '.clusters | length' "$KUBECONF_OUTPUT")" -eq 3 ]
+	[ "$(yq '.users | length' "$KUBECONF_OUTPUT")" -eq 3 ]
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 3 ]
+	[ "$(yq '[.contexts[].name] | contains(["edge-a"])' "$KUBECONF_OUTPUT")" = false ]
+}
+
+@test "kc_write_merged keeps an unmanaged current-context" {
+	write_merge_inventory
+	seed_output docker003-f3
+	kc_write_merged ukn1
+	[ "$(yq '.current-context' "$KUBECONF_OUTPUT")" = docker003-f3 ]
+}
+
+@test "kc_write_merged keeps a managed current-context that still exists" {
+	write_merge_inventory
+	seed_output provisioning-prod-ukn1
+	kc_write_merged ukn1
+	[ "$(yq '.current-context' "$KUBECONF_OUTPUT")" = provisioning-prod-ukn1 ]
+}
+
+@test "kc_write_merged writes the file mode 600" {
+	write_merge_inventory
+	seed_output
+	chmod 644 "$KUBECONF_OUTPUT"
+	kc_write_merged ukn1
+	[ "$(stat -c %a "$KUBECONF_OUTPUT")" = 600 ]
+}
+
+@test "kc_write_merged creates a skeleton when output is absent" {
+	write_merge_inventory
+	mkdir -p "$(dirname "$KUBECONF_OUTPUT")"
+	kc_write_merged verdaedge
+	[ "$(yq '.apiVersion' "$KUBECONF_OUTPUT")" = v1 ]
+	[ "$(yq '.kind' "$KUBECONF_OUTPUT")" = Config ]
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 2 ]
+	[ "$(stat -c %a "$KUBECONF_OUTPUT")" = 600 ]
+}
+
+@test "kc_write_merged leaves the output untouched when a token is missing" {
+	write_merge_inventory
+	seed_output
+	rm "$KUBECONF_SECRET_DIR/ukn1.json"
+	cp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+	run kc_write_merged ukn1
+	[ "$status" -ne 0 ]
+	cmp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+}

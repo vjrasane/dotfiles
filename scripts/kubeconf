@@ -114,6 +114,47 @@ kc_build_entries() {
 		}' "$(kc_instances_file)" | yq -P
 }
 
+kc_managed_names() {
+	local instance
+	for instance in "$@"; do
+		jq -r --arg instance "$instance" '.[$instance].clusters | keys_unsorted[]' "$(kc_instances_file)"
+	done
+}
+
+kc_write_merged() {
+	local output tmp merged names instance token fragment
+	output=$(kc_output)
+	names=$(kc_managed_names "$@" | jq -R . | jq -sc .) || return
+	if [[ -f $output ]]; then
+		merged=$(<"$output")
+	else
+		merged='{apiVersion: v1, kind: Config, clusters: [], users: [], contexts: []}'
+	fi
+	# shellcheck disable=SC2016
+	merged=$(NAMES=$names yq -P '
+		(env(NAMES)) as $managed
+		| .clusters = [(.clusters // [])[] | select(.name as $n | $managed | all_c(. != $n))]
+		| .users = [(.users // [])[] | select(.name as $n | $managed | all_c(. != $n))]
+		| .contexts = [(.contexts // [])[] | select(.name as $n | $managed | all_c(. != $n))]
+	' <<<"$merged")
+	for instance in "$@"; do
+		token=$(kc_load_token "$instance") || return
+		fragment=$(kc_build_entries "$instance" "$token") || return
+		# shellcheck disable=SC2016
+		merged=$(FRAGMENT=$fragment yq -P '
+			(strenv(FRAGMENT) | from_yaml) as $f
+			| .clusters += $f.clusters
+			| .users += $f.users
+			| .contexts += $f.contexts
+		' <<<"$merged")
+	done
+	mkdir -p "$(dirname "$output")"
+	tmp=$(umask 077 && mktemp "$output.XXXXXX")
+	printf '%s\n' "$merged" >"$tmp"
+	chmod 600 "$tmp"
+	mv "$tmp" "$output"
+}
+
 refresh_all() { :; }
 refresh_one() { :; }
 login_instance() { :; }
