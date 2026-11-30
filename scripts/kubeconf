@@ -40,8 +40,8 @@ kc_save_token() {
 	chmod 700 "$dir"
 	(
 		umask 077
-		jq -n --arg token "$token" --argjson created "$(date +%s)" --argjson ttl "$KC_TTL_DAYS" \
-			'{token: $token, created: $created, ttl_days: $ttl}' >"$path"
+		TOKEN=$token jq -n --argjson created "$(date +%s)" --argjson ttl "$KC_TTL_DAYS" \
+			'{token: env.TOKEN, created: $created, ttl_days: $ttl}' >"$path"
 	)
 	chmod 600 "$path"
 }

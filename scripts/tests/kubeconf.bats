@@ -93,3 +93,34 @@ JSON
 	[[ $output == *alpha*⚠* ]]
 	[[ $output == *beta*EXPIRED* ]]
 }
+
+write_secret_with_days_left() {
+	jq -n --argjson c "$(($(date +%s) - (90 - $2) * 86400 + 3600))" \
+		'{token: "tok", created: $c, ttl_days: 90}' >"$KUBECONF_SECRET_DIR/$1.json"
+}
+
+@test "token with exactly 0 days left is expired" {
+	write_inventory
+	write_secret_with_days_left alpha 0
+	run kc_token_days_left alpha
+	[ "$output" = 0 ]
+	run kc_token_expired alpha
+	[ "$status" -eq 0 ]
+	run kc_status
+	[[ $output == *alpha*EXPIRED* ]]
+}
+
+@test "token with exactly 7 days left shows the warning marker" {
+	write_inventory
+	write_secret_with_days_left alpha 7
+	run kc_status
+	[[ $output == *alpha*7d*⚠* ]]
+}
+
+@test "token with 8 days left shows no warning marker" {
+	write_inventory
+	write_secret_with_days_left alpha 8
+	run kc_status
+	[[ $output == *alpha*8d* ]]
+	! grep -q "alpha.*⚠" <<<"$output"
+}
