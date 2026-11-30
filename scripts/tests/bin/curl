@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ " $* " == *" %{http_code} "* ]]; then
+	printf '%s' "${FAKE_CURL_CODE:-200}"
+else
+	printf '%s' "${FAKE_CURL_BODY:-}"
+fi

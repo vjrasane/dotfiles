@@ -53,6 +53,26 @@ kc_load_token() {
 	jq -r .token "$path"
 }
 
+kc_validate_token() {
+	local code
+	code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $2" "$1/v3")
+	echo "$code"
+	[[ $code == 2* ]]
+}
+
+kc_prompt_token() {
+	local instance=$1 url=$2 token
+	printf 'Rancher API token for %s (%s): ' "$instance" "$url" >&2
+	read -rs token || true
+	echo >&2
+	if [[ -z $token ]]; then
+		echo "kubeconf: empty token" >&2
+		return 1
+	fi
+	kc_save_token "$instance" "$token"
+	echo "$token"
+}
+
 kc_token_days_left() {
 	local path
 	path=$(kc_secret_path "$1")

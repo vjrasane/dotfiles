@@ -124,3 +124,30 @@ write_secret_with_days_left() {
 	[[ $output == *alpha*8d* ]]
 	! grep -q "alpha.*⚠" <<<"$output"
 }
+
+@test "kc_validate_token echoes 200 and succeeds on 2xx" {
+	export FAKE_CURL_CODE=200
+	run kc_validate_token http://r tok
+	[ "$status" -eq 0 ]
+	[ "$output" = 200 ]
+}
+
+@test "kc_validate_token echoes 401 and fails on non-2xx" {
+	export FAKE_CURL_CODE=401
+	run kc_validate_token http://r tok
+	[ "$status" -ne 0 ]
+	[ "$output" = 401 ]
+}
+
+@test "kc_prompt_token stores and echoes the token" {
+	run --separate-stderr kc_prompt_token foo http://r <<<"tok"
+	[ "$status" -eq 0 ]
+	[ "$output" = tok ]
+	[ "$(kc_load_token foo)" = tok ]
+}
+
+@test "kc_prompt_token rejects empty input and stores nothing" {
+	run kc_prompt_token foo http://r <<<""
+	[ "$status" -eq 1 ]
+	[ ! -e "$KUBECONF_SECRET_DIR/foo.json" ]
+}
