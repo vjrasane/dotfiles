@@ -323,3 +323,117 @@ YAML
 	kc_write_merged ukn1
 	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 1 ]
 }
+
+@test "kc_instance_of resolves an instance name" {
+	write_merge_inventory
+	run kc_instance_of ukn1
+	[ "$status" -eq 0 ]
+	[ "$output" = ukn1 ]
+}
+
+@test "kc_instance_of resolves a context name to its owning instance" {
+	write_merge_inventory
+	run kc_instance_of edge-b
+	[ "$status" -eq 0 ]
+	[ "$output" = verdaedge ]
+}
+
+@test "kc_instance_of exits 1 for an unknown name" {
+	write_merge_inventory
+	run kc_instance_of nope
+	[ "$status" -eq 1 ]
+}
+
+@test "kubeconf <instance> writes only that instance and keeps unmanaged cert contexts" {
+	write_merge_inventory
+	seed_output
+	export FAKE_CURL_CODE=200
+	run "$KUBECONF_SCRIPT" ukn1
+	[ "$status" -eq 0 ]
+	[ "$(yq '.users[] | select(.name == "provisioning-prod-ukn1") | .user.token' "$KUBECONF_OUTPUT")" = FRESH ]
+	[ "$(yq '[.contexts[].name] | contains(["edge-a"])' "$KUBECONF_OUTPUT")" = false ]
+	[ "$(yq '.users[] | select(.name == "docker003-f3") | .user.client-certificate-data' "$KUBECONF_OUTPUT")" = Q0VSVC1ET0NLRVI= ]
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 3 ]
+}
+
+@test "kubeconf with no args refreshes every instance in one write" {
+	write_merge_inventory
+	seed_output
+	export FAKE_CURL_CODE=200
+	run "$KUBECONF_SCRIPT"
+	[ "$status" -eq 0 ]
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 5 ]
+	[ "$(yq '.users[] | select(.name == "edge-b") | .user.token' "$KUBECONF_OUTPUT")" = EDGETOK ]
+}
+
+@test "kubeconf <context> refreshes the owning instance" {
+	write_merge_inventory
+	export FAKE_CURL_CODE=200
+	run "$KUBECONF_SCRIPT" edge-a
+	[ "$status" -eq 0 ]
+	[ "$(yq '.contexts | length' "$KUBECONF_OUTPUT")" -eq 2 ]
+}
+
+@test "non-auth failure fails the refresh and leaves existing contexts unchanged" {
+	write_merge_inventory
+	seed_output
+	cp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+	export FAKE_CURL_CODE=500
+	run kc_refresh_instance ukn1
+	[ "$status" -ne 0 ]
+	run "$KUBECONF_SCRIPT" ukn1
+	[ "$status" -ne 0 ]
+	cmp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+}
+
+@test "refresh-all writes the healthy instance and exits nonzero when another fails" {
+	write_merge_inventory
+	seed_output
+	mkdir -p "$BATS_TEST_TMPDIR/bin"
+	cat >"$BATS_TEST_TMPDIR/bin/curl" <<'SH'
+#!/usr/bin/env bash
+case "$*" in
+*rancher.edge.test*) printf 500 ;;
+*) printf 200 ;;
+esac
+SH
+	chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+	PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$KUBECONF_SCRIPT"
+	[ "$status" -ne 0 ]
+	[ "$(yq '.users[] | select(.name == "provisioning-prod-ukn1") | .user.token' "$KUBECONF_OUTPUT")" = FRESH ]
+	[ "$(yq '[.contexts[].name] | contains(["edge-a"])' "$KUBECONF_OUTPUT")" = false ]
+}
+
+@test "401 prompts once for a new token and retries" {
+	write_merge_inventory
+	mkdir -p "$BATS_TEST_TMPDIR/bin"
+	cat >"$BATS_TEST_TMPDIR/bin/curl" <<'SH'
+#!/usr/bin/env bash
+case "$*" in
+*NEWTOK*) printf 200 ;;
+*) printf 401 ;;
+esac
+SH
+	chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+	PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$KUBECONF_SCRIPT" ukn1 <<<NEWTOK
+	[ "$status" -eq 0 ]
+	[ "$(yq '.users[0].user.token' "$KUBECONF_OUTPUT")" = NEWTOK ]
+}
+
+@test "--login forces a prompt even with a valid token" {
+	write_merge_inventory
+	export FAKE_CURL_CODE=200
+	run "$KUBECONF_SCRIPT" --login ukn1 <<<LOGINTOK
+	[ "$status" -eq 0 ]
+	[ "$(kc_load_token ukn1)" = LOGINTOK ]
+	[ "$(yq '.users[0].user.token' "$KUBECONF_OUTPUT")" = LOGINTOK ]
+}
+
+@test "kubeconf with an unknown name exits nonzero and leaves output unchanged" {
+	write_merge_inventory
+	seed_output
+	cp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+	run "$KUBECONF_SCRIPT" nope
+	[ "$status" -ne 0 ]
+	cmp "$KUBECONF_OUTPUT" "$BATS_TEST_TMPDIR/orig"
+}

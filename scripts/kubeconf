@@ -151,9 +151,73 @@ kc_write_merged() {
 	mv "$tmp" "$output"
 }
 
-refresh_all() { :; }
-refresh_one() { :; }
-login_instance() { :; }
+kc_instance_of() {
+	local instance
+	instance=$(jq -r --arg n "$1" '
+		if has($n) then $n else first(to_entries[] | select(.value.clusters | has($n)) | .key) end
+	' "$(kc_instances_file)")
+	[[ -n $instance ]] || return 1
+	echo "$instance"
+}
+
+kc_refresh_instance() {
+	local instance=$1 url token code
+	url=$(jq -r --arg i "$instance" '.[$i].url' "$(kc_instances_file)")
+	if ! token=$(kc_load_token "$instance") || kc_token_expired "$instance"; then
+		token=$(kc_prompt_token "$instance" "$url") || return 1
+	fi
+	code=$(kc_validate_token "$url" "$token") || true
+	if [[ $code == 401 || $code == 403 ]]; then
+		token=$(kc_prompt_token "$instance" "$url") || return 1
+		code=$(kc_validate_token "$url" "$token") || true
+	fi
+	if [[ $code != 2* ]]; then
+		echo "kubeconf: $instance: token validation failed (HTTP ${code:-none}), skipping" >&2
+		return 1
+	fi
+}
+
+refresh_instances() {
+	local instance failed=0
+	local -a refreshed=()
+	for instance in "$@"; do
+		if kc_refresh_instance "$instance"; then
+			refreshed+=("$instance")
+		else
+			failed=1
+		fi
+	done
+	if ((${#refreshed[@]} > 0)); then
+		kc_write_merged "${refreshed[@]}" || failed=1
+	fi
+	return "$failed"
+}
+
+refresh_all() {
+	local -a instances
+	mapfile -t instances < <(jq -r 'keys_unsorted[]' "$(kc_instances_file)")
+	refresh_instances "${instances[@]}"
+}
+
+refresh_one() {
+	local instance
+	if ! instance=$(kc_instance_of "$1"); then
+		echo "kubeconf: unknown instance or context: $1" >&2
+		return 1
+	fi
+	refresh_instances "$instance"
+}
+
+login_instance() {
+	local instance url
+	if ! instance=$(kc_instance_of "$1"); then
+		echo "kubeconf: unknown instance or context: $1" >&2
+		return 1
+	fi
+	url=$(jq -r --arg i "$instance" '.[$i].url' "$(kc_instances_file)")
+	kc_prompt_token "$instance" "$url" >/dev/null || return 1
+	refresh_instances "$instance"
+}
 
 main() {
 	case "${1:-}" in
