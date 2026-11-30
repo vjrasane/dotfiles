@@ -186,4 +186,10 @@ JSON
 	[ "$(yq '.clusters | length' <<<"$output")" -eq 2 ]
 	[ "$(yq '.users | length' <<<"$output")" -eq 2 ]
 	[ "$(yq '.contexts | length' <<<"$output")" -eq 2 ]
+	[ "$(yq '.clusters[] | select(.name == "edge-a") | .cluster.server' <<<"$output")" = https://rancher.edge.test/k8s/clusters/c-edge-a ]
+	[ "$(yq '.clusters[] | select(.name == "edge-b") | .cluster.server' <<<"$output")" = https://rancher.edge.test/k8s/clusters/c-edge-b ]
+	[ "$(yq '.users[] | select(.name == "edge-b") | .user.token' <<<"$output")" = TOK ]
+	[ "$(yq '.contexts[] | select(.name == "edge-b") | .context.cluster' <<<"$output")" = edge-b ]
+	[ "$(yq '.contexts[] | select(.name == "edge-b") | .context.user' <<<"$output")" = edge-b ]
+	[ "$(yq '.clusters[0].name != .clusters[1].name' <<<"$output")" = true ]
 }
