@@ -22,7 +22,7 @@ let
     ${preambleList}
     Read: treat it as a retrieval source, not context — never bulk-read it. When a task could draw on prior notes, decisions, or preferences, `rg` across the active corpus dirs above and read only matching files.
 
-    Write (shared memory): on learning a durable fact, or finding a corpus note outdated, record it. Route the fact to the best-fitting active corpus dir above, using the catch-all when none fits; `rg` for an existing note and update it in place rather than duplicate, else create `<dir>/<topic>.md` as a basic-memory note — frontmatter (`title`, `tags`, `updated`), atomic observations `- [category] fact #tag`, relations `- rel [[Other Note]]`. Write only inside the active corpus dirs listed above. Claude Code: the `corpus-memory` skill details this.
+    Write (shared memory): on learning a durable fact, or finding a corpus note outdated, record it. Route the fact to the best-fitting active corpus dir above, using the catch-all when none fits; `rg` for an existing note and update it in place rather than duplicate, else create `<dir>/<topic>.md` as a basic-memory note — frontmatter (`title`, `tags`, `updated`), atomic observations `- [category] fact #tag`, relations `- rel [[Other Note]]`. Prefer a hub/overview note for cross-cutting synthesis; never create index or listing files. Write only inside the active corpus dirs listed above. Full conventions (version-controlled, human-owned — follow, do not edit): `~/.claude/skills/corpus-memory/CONVENTIONS.md`. Claude Code: the `corpus-memory` skill details this.
   '';
 in
 {

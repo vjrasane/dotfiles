@@ -267,7 +267,6 @@ in
         ]
         ++ lib.concatMap (dir: [
           "Read(${dir}/**)"
-          "Write(${dir}/**)"
           "Edit(${dir}/**)"
         ]) config.corpus.activeDirs;
         hooks = {
