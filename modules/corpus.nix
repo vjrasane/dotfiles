@@ -27,6 +27,11 @@ let
 in
 {
   options.corpus = {
+    flushInterval = lib.mkOption {
+      type = lib.types.int;
+      default = 10;
+    };
+
     catalog = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = {

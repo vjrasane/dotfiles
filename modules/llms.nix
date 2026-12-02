@@ -292,6 +292,25 @@ in
                 }
               ];
             }
+            {
+              matcher = "";
+              hooks = [
+                {
+                  type = "command";
+                  shell = "bash";
+                  command = ''
+                    input=$(cat)
+                    [ "$(jq -r '.stop_hook_active // false' <<<"$input")" = true ] && exit 0
+                    sid=$(jq -r '.session_id' <<<"$input")
+                    dir="''${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"; marker="$dir/$sid"
+                    [ -n "$(find "$marker" -mmin -${toString config.corpus.flushInterval} 2>/dev/null)" ] && exit 0
+                    since=$(date -r "$marker" '+%Y-%m-%d %H:%M' 2>/dev/null || echo 'the start of this conversation')
+                    mkdir -p "$dir"; touch "$marker"
+                    jq -n --arg s "$since" '{decision:"block",reason:("Spawn a background fork (Agent, subagent_type:\"fork\") to run the corpus-flush skill, recording durable facts added to this conversation since " + $s + " into the corpus, then stop. Do not extract inline.")}'
+                  '';
+                }
+              ];
+            }
           ];
         };
       };
