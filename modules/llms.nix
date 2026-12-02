@@ -181,6 +181,7 @@ in
       skills = {
         add-mcp = "${dotfiles}/llms/claude/skills/add-mcp";
         copilot = "${dotfiles}/llms/claude/skills/copilot";
+        corpus-flush = "${dotfiles}/llms/claude/skills/corpus-flush";
         corpus-memory = "${dotfiles}/llms/claude/skills/corpus-memory";
         linear-ticket = "${dotfiles}/llms/claude/skills/linear-ticket";
         planner = "${dotfiles}/llms/claude/skills/planner";

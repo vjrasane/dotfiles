@@ -17,6 +17,8 @@ The authoritative conventions live in `CONVENTIONS.md` alongside this skill (ver
 
 Skip the transient and the task-local.
 
+Act without asking. Writing to the corpus is autonomous and needs no approval — never surface a confirmation prompt or ask whether to record. Just write, then mention it in one line if relevant.
+
 ## Routing
 
 Pick the active corpus dir whose description best fits the fact. If none fits specifically, use the catch-all. Never write outside an active corpus dir.
@@ -50,6 +52,8 @@ updated: 2026-11-30
 1. `rg` within the chosen namespace for an existing note on the topic.
 2. If found: update in place — correct it, bump `updated`, or mark a wrong claim superseded. Do not duplicate.
 3. If not: create `<namespace-path>/<kebab-title>.md` in the format above.
+
+Prefer adding and updating over deleting. Outdated information gets corrected or superseded in place, not removed. Delete a note or observation only when it is now completely irrelevant — not merely stale. When in doubt, keep it and update.
 
 ## Structure
 
