@@ -30,6 +30,7 @@ in
     flushInterval = lib.mkOption {
       type = lib.types.int;
       default = 10;
+      description = "Minutes between corpus auto-flushes per conversation; 0 or less falls back to 10.";
     };
 
     catalog = lib.mkOption {

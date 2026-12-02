@@ -301,12 +301,16 @@ in
                   command = ''
                     input=$(cat)
                     [ "$(jq -r '.stop_hook_active // false' <<<"$input")" = true ] && exit 0
+                    iv=${toString (if config.corpus.flushInterval > 0 then config.corpus.flushInterval else 10)}
                     sid=$(jq -r '.session_id' <<<"$input")
-                    dir="''${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"; marker="$dir/$sid"
-                    [ -n "$(find "$marker" -mmin -${toString config.corpus.flushInterval} 2>/dev/null)" ] && exit 0
+                    dir="''${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"; marker="$dir/$sid"; lock="$marker.lock"
+                    mkdir -p "$dir"
+                    [ -e "$marker" ] || { touch "$marker"; exit 0; }
+                    [ -n "$(find "$lock" -mmin -"$((iv * 3))" 2>/dev/null)" ] && { touch "$marker"; exit 0; }
+                    [ -n "$(find "$marker" -mmin -"$iv" 2>/dev/null)" ] && exit 0
                     since=$(date -r "$marker" '+%Y-%m-%d %H:%M' 2>/dev/null || echo 'the start of this conversation')
-                    mkdir -p "$dir"; touch "$marker"
-                    jq -n --arg s "$since" '{decision:"block",reason:("Spawn a background fork (Agent, subagent_type:\"fork\") to run the corpus-flush skill, recording durable facts added to this conversation since " + $s + " into the corpus, then stop. Do not extract inline.")}'
+                    touch "$marker"; : > "$lock"
+                    jq -n --arg s "$since" --arg l "$lock" '{decision:"block",reason:("Spawn a background fork (Agent, subagent_type:\"fork\") to run the corpus-flush skill, recording durable facts added to this conversation since " + $s + " into the corpus; when the fork has finished, delete the file " + $l + ". Then stop. Do not extract inline.")}'
                   '';
                 }
               ];
