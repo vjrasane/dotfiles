@@ -297,12 +297,11 @@ in
               hooks = [
                 {
                   type = "command";
-                  shell = "bash";
                   command = ''
                     input=$(cat)
-                    [ "$(jq -r '.stop_hook_active // false' <<<"$input")" = true ] && exit 0
+                    [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = true ] && exit 0
                     iv=${toString (if config.corpus.flushInterval > 0 then config.corpus.flushInterval else 10)}
-                    sid=$(jq -r '.session_id' <<<"$input")
+                    sid=$(printf '%s' "$input" | jq -r '.session_id')
                     dir="''${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"; marker="$dir/$sid"; lock="$marker.lock"
                     mkdir -p "$dir"
                     [ -e "$marker" ] || { touch "$marker"; exit 0; }
