@@ -140,6 +140,17 @@ in
             "@modelcontextprotocol/server-sequential-thinking"
           ];
         };
+        notion = {
+          type = "http";
+          url = "https://mcp.notion.com/mcp";
+        };
+        postgres = {
+          command = "uvx";
+          args = [
+            "postgres-mcp"
+            "--access-mode=restricted"
+          ];
+        };
       };
     };
 
@@ -262,6 +273,8 @@ in
 
           "mcp__context7"
           "mcp__sequential-thinking"
+          "mcp__notion"
+          "mcp__postgres"
 
           "Read(~/.claude/skills/**)"
           "Read(~/dotfiles/llms/claude/skills/**)"

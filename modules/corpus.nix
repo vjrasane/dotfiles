@@ -29,7 +29,7 @@ in
   options.corpus = {
     flushInterval = lib.mkOption {
       type = lib.types.int;
-      default = 10;
+      default = 15;
       description = "Minutes between corpus auto-flushes per conversation; 0 or less falls back to 10.";
     };
 

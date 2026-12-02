@@ -8,6 +8,7 @@
 {
   sync.roles = [
     "common"
+    "home"
     "work"
   ];
 
@@ -39,6 +40,12 @@
 
   programs.git.settings."url \"git@gitlab.datacrunch.io:\"".insteadOf =
     "https://gitlab.datacrunch.io/";
+
+  programs.ssh.extraOptionOverrides = {
+    CanonicalizeHostname = "yes";
+    CanonicalizeMaxDots = "0";
+    CanonicalDomains = "ussw1.verda.internal ukn1.verda.internal euc1.verda.internal eun3.verda.internal";
+  };
 
   programs.ssh.settings = {
     "provision-cicd-f3" = {
