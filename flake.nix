@@ -66,5 +66,20 @@
           )
         ) hostNames
       );
+
+      keys =
+        let
+          k = import ./keys.nix;
+        in
+        {
+          inherit (k)
+            age
+            master
+            pubKeys
+            encryptionKeys
+            keysForRole
+            ;
+        };
+
     };
 }
