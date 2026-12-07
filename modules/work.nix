@@ -42,6 +42,4 @@ in
       signers = lib.flatten (map (email: map (key: "${email} ${key}") (keys.signingKeys host)) emails);
     in
     lib.concatStringsSep "\n" signers;
-
-  programs.mcp.servers.postgres.env.DATABASE_URI = "postgresql:///?service=prod";
 }

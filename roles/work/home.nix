@@ -36,7 +36,25 @@
         "https://mcp.linear.app/mcp"
       ];
     };
+    postgres = {
+      command = "uvx";
+      args = [
+        "--overrides"
+        "${config.xdg.configHome}/postgres-mcp/overrides.txt"
+        "postgres-mcp@0.3.0"
+        "--access-mode=restricted"
+      ];
+      env = {
+        PGSERVICE = "prod";
+        DATABASE_URI = "postgresql://";
+      };
+    };
   };
+
+  xdg.configFile."postgres-mcp/overrides.txt".text = ''
+    mcp<2
+    pglast==7.25
+  '';
 
   programs.git.settings."url \"git@gitlab.datacrunch.io:\"".insteadOf =
     "https://gitlab.datacrunch.io/";

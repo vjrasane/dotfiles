@@ -144,13 +144,6 @@ in
           type = "http";
           url = "https://mcp.notion.com/mcp";
         };
-        postgres = {
-          command = "uvx";
-          args = [
-            "postgres-mcp"
-            "--access-mode=restricted"
-          ];
-        };
       };
     };
 
