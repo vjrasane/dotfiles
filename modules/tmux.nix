@@ -88,7 +88,7 @@
       set -g renumber-windows on
 
       # Name a new session after its directory when tmux leaves it numeric
-      set-hook -g session-created 'run-shell -b "tmux rename-session -t \"=#{session_name}\" \"#{?#{m:*[!0-9]*,#{session_name}},#{session_name},#{b:pane_current_path}}\""'
+      set-hook -g session-created 'run-shell -b "case \"#{session_name}\" in *[!0-9]*) ;; *) tmux rename-session -t \"=#{session_name}\" \"#{b:pane_current_path}\" ;; esac"'
 
       set -g set-clipboard on
       set -g copy-command 'wl-copy -t text/plain'

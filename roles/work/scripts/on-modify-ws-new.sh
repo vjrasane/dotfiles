@@ -11,6 +11,8 @@ old_start=$(printf '%s' "$old_task" | jq -r '.start // ""')
 new_start=$(printf '%s' "$new_task" | jq -r '.start // ""')
 [ -n "$new_start" ] && [ -z "$old_start" ] || exit 0
 
+printf '%s' "$new_task" | jq -e '(.tags // []) | any(. == "ws" or . == "workspace")' >/dev/null 2>&1 || exit 0
+
 name=$(printf '%s' "$new_task" | jq -r '
 	[.linearidentifier, (.lineartitle // .description)]
 	| map(select(. != null and . != ""))

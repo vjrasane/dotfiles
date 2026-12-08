@@ -23,6 +23,10 @@
     tq = "tasksh";
   };
 
+  programs.zsh.initContent = ''
+    tws() { command task "$1" export | ws-new; }
+  '';
+
   home.file.".local/bin/linear-claim" = {
     source = ./scripts/linear-claim.sh;
     executable = true;

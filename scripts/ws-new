@@ -2,15 +2,29 @@
 set -euo pipefail
 
 usage() {
-	echo "usage: ws-new <feature-name>" >&2
+	echo "usage: ws-new <feature-name>   |   task <id> export | ws-new" >&2
 	exit 2
 }
 
-[ $# -ge 1 ] || usage
+if [ $# -ge 1 ] && [ "$1" != "-" ]; then
+	raw="$1"
+elif [ ! -t 0 ]; then
+	command -v jq >/dev/null 2>&1 || {
+		echo "ws-new: jq required to read task JSON from stdin" >&2
+		exit 1
+	}
+	raw=$(jq -r '
+		(if type == "array" then .[0] else . end)
+		| [.linearidentifier, (.lineartitle // .description)]
+		| map(select(. != null and . != ""))
+		| join(" ")' 2>/dev/null || true)
+else
+	usage
+fi
 
-slug=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+slug=$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
 [ -n "$slug" ] || {
-	echo "ws-new: '$1' slugifies to nothing" >&2
+	echo "ws-new: '$raw' slugifies to nothing" >&2
 	exit 2
 }
 

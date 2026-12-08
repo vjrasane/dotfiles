@@ -38,7 +38,23 @@ set_linear_state() {
 	[ "$(api "$mutation" 2>/dev/null | jq -r '.data.issueUpdate.success // false' 2>/dev/null)" = "true" ]
 }
 
-if [ "$new_status" = "completed" ] && [ "$old_status" != "completed" ]; then
+unassign_if_neutral() {
+	local query type mutation
+	query=$(jq -n --arg id "$identifier" \
+		'{query:"query($id:String!){issue(id:$id){state{type}}}",variables:{id:$id}}')
+	type=$(api "$query" 2>/dev/null | jq -r '.data.issue.state.type // ""' 2>/dev/null) || return 1
+	case "$type" in
+	backlog | unstarted) ;;
+	*) return 1 ;;
+	esac
+	mutation=$(jq -n --arg id "$identifier" \
+		'{query:"mutation($id:String!){issueUpdate(id:$id,input:{assigneeId:null}){success}}",variables:{id:$id}}')
+	[ "$(api "$mutation" 2>/dev/null | jq -r '.data.issueUpdate.success // false' 2>/dev/null)" = "true" ]
+}
+
+if [ "$new_status" = "deleted" ] && [ "$old_status" != "deleted" ]; then
+	unassign_if_neutral && printf 'Linear: %s unassigned (disregarded locally)\n' "$identifier"
+elif [ "$new_status" = "completed" ] && [ "$old_status" != "completed" ]; then
 	set_linear_state completed "Done" && printf 'Linear: %s marked Done\n' "$identifier"
 elif [ -n "$new_start" ] && [ -z "$old_start" ]; then
 	set_linear_state started "In Progress" && printf 'Linear: %s marked In Progress\n' "$identifier"
