@@ -29,6 +29,7 @@ in
     ./modules/syncthing.nix
     ./modules/corpus.nix
     ./modules/work.nix
+    ./modules/taskwarrior.nix
   ];
 
   home.username = username;

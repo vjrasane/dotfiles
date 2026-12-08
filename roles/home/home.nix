@@ -4,6 +4,8 @@
   ...
 }:
 {
+  imports = [ ./taskwarrior.nix ];
+
   sync.roles = [
     "common"
     "home"

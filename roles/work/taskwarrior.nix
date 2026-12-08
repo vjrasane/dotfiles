@@ -1,7 +1,23 @@
-{ pkgs, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
+let
+  bugwarrior = pkgs.python3Packages.bugwarrior;
+  binPath = lib.makeBinPath [
+    config.programs.taskwarrior.package
+    bugwarrior
+    pkgs.curl
+    pkgs.jq
+    pkgs.coreutils
+  ];
+  workSecret = "${config.home.homeDirectory}/.secrets.d/10-work.zsh";
+in
 {
   programs.taskwarrior = {
-    enable = true;
+    dataLocation = "${config.sync.root}/work/tasks";
     config = {
       confirmation = false;
       uda.reviewed.type = "date";
@@ -15,7 +31,7 @@
 
   home.packages = [
     pkgs.tasksh
-    pkgs.python3Packages.bugwarrior
+    bugwarrior
   ];
 
   programs.zsh.shellAliases = {
@@ -54,4 +70,22 @@
     status_types = ["backlog", "unstarted", "started"]
     import_labels_as_tags = true
   '';
+
+  systemd.user.services.bugwarrior-pull = {
+    Unit.Description = "Pull Linear issues into taskwarrior via bugwarrior";
+    Service = {
+      Type = "oneshot";
+      Environment = [ "PATH=${binPath}" ];
+      ExecStart = "${pkgs.zsh}/bin/zsh -c 'source ${workSecret} && exec bugwarrior pull'";
+    };
+  };
+
+  systemd.user.timers.bugwarrior-pull = {
+    Unit.Description = "Hourly bugwarrior pull";
+    Timer = {
+      OnCalendar = "hourly";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 }

@@ -1,5 +1,10 @@
 - This repo manages dotfiles using home manager. do not modify existing config files directly
 
+## Applying configuration — NEVER do this yourself
+- NEVER run `home-manager switch` or any alias/wrapper of it (e.g. `just switch`, `hms`, `switch`). The user applies all configuration changes manually.
+- Each host has its own flake target (`.#<username>@<host>`, see `hosts/*/meta.nix`). Applying the wrong target silently drops another host's role-specific config. Only the user, on the machine itself, knows and selects the correct target.
+- After editing nix files, stop at the edit. Tell the user to switch; do not build, activate, or switch.
+
 ## Preferences
 - Keep changes minimal and focused
 - Refrain from adding unnecessary comments. Write self documenting code. Only explain patterns that deviate from best practices.

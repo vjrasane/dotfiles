@@ -63,11 +63,11 @@ if ! jj bookmark list 2>/dev/null | grep -q "^$slug:"; then
 	echo "created bookmark $slug"
 fi
 
-git -C "$src" ls-files --others --ignored --exclude-standard -z \
-	| grep -zZ -v '/' \
-	| grep -zZ -e '\.local\.' -e '^\.envrc$' -e '^\.devenv' \
-	| grep -zZ -v '^\.devenv\.flake\.nix$' \
-	| while IFS= read -r -d '' f; do
+git -C "$src" ls-files --others --ignored --exclude-standard -z |
+	grep -zZ -v '/' |
+	grep -zZ -e '\.local\.' -e '^\.envrc$' -e '^\.devenv' |
+	grep -zZ -v '^\.devenv\.flake\.nix$' |
+	while IFS= read -r -d '' f; do
 		if [ ! -e "$dst/$f" ] && [ ! -L "$dst/$f" ]; then
 			ln -s "$src/$f" "$dst/$f"
 			echo "symlinked $f"
