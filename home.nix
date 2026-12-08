@@ -208,6 +208,11 @@ in
     executable = true;
   };
 
+  home.file.".local/bin/ws-new" = {
+    source = ./scripts/ws-new;
+    executable = true;
+  };
+
   home.file.".oci/config".text = ''
     [DEFAULT]
     user=ocid1.user.oc1..aaaaaaaabkrntaizikwuj6imrsaqpt2bu2dqj4yhrrl73ylyjxpqq6xp3nra

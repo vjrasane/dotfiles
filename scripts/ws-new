@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+	echo "usage: ws-new <feature-name>" >&2
+	exit 2
+}
+
+[ $# -ge 1 ] || usage
+
+slug=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+[ -n "$slug" ] || {
+	echo "ws-new: '$1' slugifies to nothing" >&2
+	exit 2
+}
+
+git rev-parse --show-toplevel >/dev/null 2>&1 || {
+	echo "ws-new: not inside a git repo" >&2
+	exit 1
+}
+src=$(jj workspace root 2>/dev/null) || {
+	echo "ws-new: this git repo is not a jj repo" >&2
+	exit 1
+}
+
+ws="ws-$slug"
+dst="$(dirname "$src")/$ws"
+
+if jj workspace list 2>/dev/null | grep -q "^$ws:"; then
+	echo "workspace $ws already exists"
+else
+	jj workspace add -r @ "$dst"
+	echo "created workspace $ws"
+fi
+
+[ -d "$dst" ] || {
+	echo "ws-new: $dst missing after add" >&2
+	exit 1
+}
+
+cd "$dst"
+
+if [ -z "$(jj log -r @ --no-graph -T description 2>/dev/null)" ]; then
+	jj describe -m "$slug" >/dev/null
+fi
+
+if ! jj bookmark list 2>/dev/null | grep -q "^$slug:"; then
+	jj bookmark create "$slug" >/dev/null
+	echo "created bookmark $slug"
+fi
+
+git -C "$src" ls-files --others --ignored --exclude-standard -z \
+	| grep -zZ -v '/' \
+	| grep -zZ -e '\.local\.' -e '^\.envrc$' -e '^\.devenv' \
+	| grep -zZ -v '^\.devenv\.flake\.nix$' \
+	| while IFS= read -r -d '' f; do
+		if [ ! -e "$dst/$f" ] && [ ! -L "$dst/$f" ]; then
+			ln -s "$src/$f" "$dst/$f"
+			echo "symlinked $f"
+		fi
+	done || true
+
+if command -v tmux >/dev/null 2>&1; then
+	if tmux has-session -t "=$slug" 2>/dev/null; then
+		echo "tmux session $slug already exists"
+	else
+		tmux new-session -d -s "$slug" -c "$dst"
+		echo "created tmux session $slug"
+	fi
+fi
+
+echo "workspace ready: $dst"

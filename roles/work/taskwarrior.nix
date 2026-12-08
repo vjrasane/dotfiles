@@ -28,8 +28,13 @@
     executable = true;
   };
 
-  xdg.dataFile."task/hooks/on-modify.linear-done" = {
-    source = ./scripts/on-modify-linear-done.sh;
+  xdg.dataFile."task/hooks/on-modify.linear-sync" = {
+    source = ./scripts/on-modify-linear-sync.sh;
+    executable = true;
+  };
+
+  xdg.dataFile."task/hooks/on-modify.ws-new" = {
+    source = ./scripts/on-modify-ws-new.sh;
     executable = true;
   };
 
