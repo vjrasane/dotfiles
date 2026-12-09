@@ -6,7 +6,11 @@
   ...
 }:
 {
-  imports = [ ./taskwarrior.nix ];
+  imports = [
+    ./taskwarrior.nix
+    ./steampipe.nix
+    ../../modules/kubeconf.nix
+  ];
 
   sync.roles = [
     "common"

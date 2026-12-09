@@ -1,4 +1,9 @@
-{ pkgs, dotfiles, ... }:
+{
+  pkgs,
+  dotfiles,
+  homeDir,
+  ...
+}:
 {
   home.packages = with pkgs; [
     yq-go
@@ -11,5 +16,8 @@
     executable = true;
   };
 
-  xdg.configFile."kubeconf/instances.json".text = builtins.toJSON instances;
+  age.secrets.kube-instances = {
+    file = "${dotfiles}/roles/work/secrets/kube-instances.json.age";
+    path = "${homeDir}/.config/kubeconf/instances.json";
+  };
 }

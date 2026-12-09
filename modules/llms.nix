@@ -187,6 +187,7 @@ in
         copilot = "${dotfiles}/llms/claude/skills/copilot";
         corpus-flush = "${dotfiles}/llms/claude/skills/corpus-flush";
         corpus-memory = "${dotfiles}/llms/claude/skills/corpus-memory";
+        explain-issue = "${dotfiles}/llms/claude/skills/explain-issue";
         linear-ticket = "${dotfiles}/llms/claude/skills/linear-ticket";
         planner = "${dotfiles}/llms/claude/skills/planner";
         repo-init = "${dotfiles}/llms/claude/skills/repo-init";

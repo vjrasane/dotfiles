@@ -17,6 +17,7 @@ builtins.listToAttrs (
   ]
   ++ scope "roles/work/secrets" (keys.keysForRole "work") [
     "shell.age"
+    "kube-instances.json.age"
   ]
   ++ scope "roles/home/secrets" (keys.keysForRole "home") [
     "shell.age"

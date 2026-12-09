@@ -12,6 +12,7 @@ let
     pkgs.curl
     pkgs.jq
     pkgs.coreutils
+    pkgs.gnugrep
   ];
   workSecret = "${config.home.homeDirectory}/.secrets.d/10-work.zsh";
 in

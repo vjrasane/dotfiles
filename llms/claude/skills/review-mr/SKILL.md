@@ -58,7 +58,17 @@ Dispatch the `code-reviewer` agent with the MR title, description, and full diff
 
 Present findings grouped as **must-fix** vs **suggestions**, each pointing to `file:line`.
 
-### Step 5: Offer to post (optional)
+### Step 5: Offer a walkthrough (optional)
+
+After presenting the findings, ask whether the user wants a step-by-step
+walkthrough of any **must-fix** finding. Do not produce one unprompted — a
+finding is a one-liner; the walkthrough is only on request.
+
+If the user asks, invoke the `explain-issue` skill, passing that finding's text
+and its `file:line`. It returns a traceable explanation with code excerpts and an
+optional fix diff.
+
+### Step 6: Offer to post (optional)
 
 Ask whether to post the review back to the MR. Only if the user confirms, use `mcp__plugin_claude-code-home-manager_gitlab__create_merge_request_note`. Never post without explicit confirmation.
 
