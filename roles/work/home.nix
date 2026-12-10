@@ -8,7 +8,6 @@
 {
   imports = [
     ./taskwarrior.nix
-    ./steampipe.nix
     ../../modules/kubeconf.nix
   ];
 
