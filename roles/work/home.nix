@@ -129,6 +129,12 @@
     "*-ussw1" = {
       hostname = "%h.ussw1.verda.internal";
     };
+
+    "*-euc1 !salt-euc1" = {
+      user = "root";
+      proxyJump = "salt-euc1";
+      identityFile = "~/.ssh/id_ed25519";
+    };
   };
 
   programs.zsh = {

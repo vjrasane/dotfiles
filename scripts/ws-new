@@ -52,6 +52,9 @@ fi
 	exit 1
 }
 
+git -C "$src" worktree repair --no-relative-paths >/dev/null 2>&1 || true
+git -C "$src" config --unset-all extensions.relativeWorktrees 2>/dev/null || true
+
 cd "$dst"
 
 if [ -z "$(jj log -r @ --no-graph -T description 2>/dev/null)" ]; then

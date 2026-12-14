@@ -36,7 +36,7 @@ in
   ];
 
   programs.zsh.shellAliases = {
-    bwp = "bugwarrior pull";
+    bwp = "bugwarrior pull && task import-v2 rc.hooks=0";
     tq = "tasksh";
   };
 
@@ -77,7 +77,7 @@ in
     Service = {
       Type = "oneshot";
       Environment = [ "PATH=${binPath}" ];
-      ExecStart = "${pkgs.zsh}/bin/zsh -c 'source ${workSecret} && exec bugwarrior pull'";
+      ExecStart = "${pkgs.zsh}/bin/zsh -c 'source ${workSecret} && bugwarrior pull && task import-v2 rc.hooks=0'";
     };
   };
 
