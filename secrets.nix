@@ -14,6 +14,7 @@ builtins.listToAttrs (
     "restic-profiles.yaml.age"
     "oci_api_key.pem.age"
     "kimi-code-config.toml.age"
+    "kimi-code-verda-config.toml.age"
   ]
   ++ scope "roles/work/secrets" (keys.keysForRole "work") [
     "shell.age"

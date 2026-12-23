@@ -44,4 +44,9 @@
     file = "${dotfiles}/secrets/kimi-code-config.toml.age";
     path = "${homeDir}/.kimi-code/config.toml";
   };
+
+  age.secrets.kimi-code-verda-config = {
+    file = "${dotfiles}/secrets/kimi-code-verda-config.toml.age";
+    path = "${homeDir}/.kimi-code-verda/config.toml";
+  };
 }

@@ -121,6 +121,15 @@ in
 
   home.file.".kimi-code/AGENTS.md".text = context;
 
+  # Dedicated Verda Inference launcher: isolated via KIMI_CODE_HOME so the
+  # default kimi setup stays untouched. Credentials live in the encrypted
+  # config.toml (secrets.nix), mirrored agent instructions live here.
+  home.file.".local/bin/kimi-verda" = {
+    source = ../scripts/kimi-verda;
+    executable = true;
+  };
+  home.file.".kimi-code-verda/AGENTS.md".text = context;
+
   programs = {
     mcp = {
       enable = true;
