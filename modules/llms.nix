@@ -113,6 +113,22 @@ let
       maintainers = [ ];
     };
   });
+
+  flushInterval = toString (
+    if config.corpus.flushInterval > 0 then config.corpus.flushInterval else 10
+  );
+
+  # Stop-hook corpus-flush gate, shared by Claude Code and Kimi Code.
+  corpusFlushHook = pkgs.writeShellScriptBin "corpus-flush-hook" (
+    builtins.readFile ../scripts/corpus-flush-hook
+  );
+
+  kimiCorpusFlushHook = ''
+    [[hooks]]
+    event = "Stop"
+    command = "${corpusFlushHook}/bin/corpus-flush-hook kimi ${flushInterval}"
+    timeout = 30
+  '';
 in
 {
   nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "claude-code" ];
@@ -129,6 +145,11 @@ in
     executable = true;
   };
   home.file.".kimi-code-verda/AGENTS.md".text = context;
+
+  # Corpus auto-flush parity for Kimi Code (both the default and Verda homes),
+  # via config.d so the encrypted config.toml stays untouched.
+  home.file.".kimi-code/config.d/corpus-flush.toml".text = kimiCorpusFlushHook;
+  home.file.".kimi-code-verda/config.d/corpus-flush.toml".text = kimiCorpusFlushHook;
 
   programs = {
     mcp = {
@@ -313,20 +334,7 @@ in
               hooks = [
                 {
                   type = "command";
-                  command = ''
-                    input=$(cat)
-                    [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = true ] && exit 0
-                    iv=${toString (if config.corpus.flushInterval > 0 then config.corpus.flushInterval else 10)}
-                    sid=$(printf '%s' "$input" | jq -r '.session_id')
-                    dir="''${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"; marker="$dir/$sid"; lock="$marker.lock"
-                    mkdir -p "$dir"
-                    [ -e "$marker" ] || { touch "$marker"; exit 0; }
-                    [ -n "$(find "$lock" -mmin -"$((iv * 3))" 2>/dev/null)" ] && { touch "$marker"; exit 0; }
-                    [ -n "$(find "$marker" -mmin -"$iv" 2>/dev/null)" ] && exit 0
-                    since=$(date -r "$marker" '+%Y-%m-%d %H:%M' 2>/dev/null || echo 'the start of this conversation')
-                    touch "$marker"; : > "$lock"
-                    jq -n --arg s "$since" --arg l "$lock" '{decision:"block",reason:("Spawn a background fork (Agent, subagent_type:\"fork\") to run the corpus-flush skill, recording durable facts added to this conversation since " + $s + " into the corpus; when the fork has finished, delete the file " + $l + ". Then stop. Do not extract inline.")}'
-                  '';
+                  command = "${corpusFlushHook}/bin/corpus-flush-hook claude ${flushInterval}";
                 }
               ];
             }

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Stop-hook corpus-flush gate, shared by Claude Code and Kimi Code.
+# Usage: corpus-flush-hook <flavor> <interval-minutes>
+#   flavor: claude | kimi  (differs only in how the flush request is emitted)
+# Reads the Stop event JSON on stdin; throttles per session so the flush is
+# requested at most once per interval, and never while one is still in flight.
+
+flavor="${1:?corpus-flush-hook: flavor required}"
+iv="${2:-10}"
+[ "$iv" -gt 0 ] 2>/dev/null || iv=10
+
+input=$(cat)
+[ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = true ] && exit 0
+sid=$(printf '%s' "$input" | jq -r '.session_id')
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/claude-corpus-flush"
+marker="$dir/$sid"
+lock="$marker.lock"
+mkdir -p "$dir"
+
+# First stop of a session: arm the marker, don't flush yet.
+[ -e "$marker" ] || {
+	touch "$marker"
+	exit 0
+}
+# A flush is still in flight (lock fresh within 3 intervals): back off.
+[ -n "$(find "$lock" -mmin -"$((iv * 3))" 2>/dev/null)" ] && {
+	touch "$marker"
+	exit 0
+}
+# Flushed recently: nothing to do.
+[ -n "$(find "$marker" -mmin -"$iv" 2>/dev/null)" ] && exit 0
+
+since=$(date -r "$marker" '+%Y-%m-%d %H:%M' 2>/dev/null || echo 'the start of this conversation')
+touch "$marker"
+: >"$lock"
+
+case "$flavor" in
+claude)
+	jq -n --arg s "$since" --arg l "$lock" \
+		'{decision:"block",reason:("Spawn a background fork (Agent, subagent_type:\"fork\") to run the corpus-flush skill, recording durable facts added to this conversation since " + $s + " into the corpus; when the fork has finished, delete the file " + $l + ". Then stop. Do not extract inline.")}'
+	;;
+kimi)
+	printf '%s\n' "Record durable facts added to this conversation since $since into the knowledge corpus, following the corpus instructions in your AGENTS.md: rg the fitting namespace for an existing note, update it in place or create one, route by namespace. When done, delete the file $lock. Then stop." >&2
+	exit 2
+	;;
+*)
+	echo "corpus-flush-hook: unknown flavor '$flavor'" >&2
+	exit 1
+	;;
+esac
